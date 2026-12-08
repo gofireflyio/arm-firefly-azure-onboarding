@@ -737,7 +737,7 @@
               "apiVersion": "2025-02-15",
               "name": "firefly-ingest",
               "dependsOn": [
-                "[resourceId(variables('resourceGroupName'), 'Microsoft.Resources/deployments', concat('firefly-integration-', parameters('newguid')))]"
+                "[concat('firefly-integration-', parameters('newguid'))]"
               ],
               "properties": {
                 "eventDeliverySchema": "EventGridSchema",
@@ -757,7 +757,7 @@
                         "name": "X-Firefly-Public-Receipt",
                         "type": "Static",
                         "properties": {
-                          "value": "[if(parameters('eventDrivenEnabled'), reference(resourceId(variables('resourceGroupName'), 'Microsoft.Resources/deployments', concat('firefly-integration-', parameters('newguid'))), '2021-04-01').outputs.publicReceipt.value, '')]",
+                          "value": "[if(parameters('eventDrivenEnabled'), reference(resourceId(parameters('targetSubscriptionId'), variables('resourceGroupName'), 'Microsoft.Resources/deployments', concat('firefly-integration-', parameters('newguid'))), '2021-04-01').outputs.publicReceipt.value, '')]",
                           "isSecret": false
                         }
                       }
