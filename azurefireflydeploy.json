@@ -767,7 +767,10 @@
                 "filter": {
                   "includedEventTypes": [
                     "Microsoft.Resources.ResourceWriteSuccess",
-                    "Microsoft.Resources.ResourceDeleteSuccess"
+                    "Microsoft.Resources.ResourceDeleteSuccess",
+                    "Microsoft.Resources.ResourceWriteFailure",
+                    "Microsoft.Resources.ResourceDeleteFailure",
+                    "Microsoft.Resources.ResourceActionFailure"
                   ]
                 },
                 "retryPolicy": { "maxDeliveryAttempts": 30, "eventTimeToLiveInMinutes": 1440 }
