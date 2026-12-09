@@ -154,7 +154,7 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fgofireflyio%2Farm-firefly-azure-onboarding%2Frefs%2Fheads%2Fmain%2Fazurefireflydeploy-managementgroups.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fgofireflyio%2Farm-firefly-azure-onboarding%2Frefs%2Fheads%2Fmain%2FCreateUIDefinition-managementgroups.json)
 
-With event-driven monitoring enabled, the template creates a user-assigned managed identity, `firefly-mg-diagnostics-<management-group-id>`, in the hub resource group. It has Monitoring Contributor on the management group and Storage Account Key Operator on the Firefly storage account, and it writes each subscription's diagnostic setting. The Firefly service principal stays read-only. Anyone who can assign identities in the hub resource group (Contributor or higher there) can use this identity, so limit access to that resource group. To offboard, delete the identity's role assignment on the management group as well as the resource group.
+With event-driven monitoring enabled, the template creates a user-assigned managed identity, `firefly-mg-diagnostics-<management-group-id>`, in the hub resource group. It has Monitoring Contributor and EventGrid EventSubscription Contributor on the management group and Storage Account Key Operator on the Firefly storage account, and it writes each subscription's diagnostic setting and `firefly-ingest` event subscription. The Firefly service principal stays read-only. Anyone who can assign identities in the hub resource group (Contributor or higher there) can use this identity, so limit access to that resource group. To offboard, delete the identity's role assignment on the management group as well as the resource group.
 
 ### **Offboarding (Azure CLI)**
 
@@ -173,10 +173,13 @@ az group list --query "[?contains(name, 'firefly')].{Name:name, Location:locatio
 # 4. Delete Firefly resource group (this deletes all resources inside)
 az group delete --name "firefly-monitoring-<subscription-id>" --yes
 
-# 5. List Firefly custom role definitions
+# 5. Delete the Firefly event subscription (it sits on the subscription, outside the resource group)
+az eventgrid event-subscription delete --name firefly-ingest --source-resource-id "/subscriptions/<subscription-id>"
+
+# 6. List Firefly custom role definitions
 az role definition list --custom-role-only --query "[?contains(roleName, 'Firefly')].{Name:roleName}" -o table
 
-# 6. Delete Firefly custom role definition (replace <role-name> with actual name)
+# 7. Delete Firefly custom role definition (replace <role-name> with actual name)
 az role definition delete --name "<role-name>"
 ```
 
