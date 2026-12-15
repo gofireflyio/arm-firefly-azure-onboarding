@@ -773,7 +773,7 @@
                     "Microsoft.Resources.ResourceActionFailure"
                   ]
                 },
-                "retryPolicy": { "maxDeliveryAttempts": 30, "eventTimeToLiveInMinutes": 1440 }
+                "retryPolicy": { "maxDeliveryAttempts": 30, "eventTimeToLiveInMinutes": 480 }
               }
             },
             {
