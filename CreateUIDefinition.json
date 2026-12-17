@@ -64,16 +64,6 @@
             "visible": true
           },
           {
-            "name": "enforceStorageNetworkRules",
-            "type": "Microsoft.Common.CheckBox",
-            "label": "Enforce Storage Network Rules",
-            "toolTip": "Restrict storage account access to Firefly IP addresses only. When enabled, the storage account will only allow access from predefined Firefly IP addresses.",
-            "constraints": {
-              "required": false
-            },
-            "visible": true
-          },
-          {
             "name": "disableDeploymentTelemetry",
             "type": "Microsoft.Common.CheckBox",
             "label": "Disable deployment telemetry",
@@ -135,7 +125,7 @@
             "type": "Microsoft.Common.DropDown",
             "label": "Target Subscriptions",
             "placeholder": "Select subscriptions to monitor",
-            "toolTip": "Select the subscriptions where you want to deploy Firefly monitoring infrastructure. Multi-subscription deployment will create the same monitoring infrastructure (storage account, event grid, diagnostic settings) in each selected subscription.",
+            "toolTip": "Select the subscriptions where you want to deploy Firefly monitoring infrastructure. Each selected subscription gets the same Firefly roles and Event Grid subscription.",
             "constraints": {
               "allowedValues": "[map(steps('integrationConfig').subscriptionApi.value, (item) => parse(concat('{\"label\":\"', replace(replace(item.displayName, parse('\"\\\\\"'), parse('\"\\\\\\\\\"')), parse('\"\\\"\"'), parse('\"\\\\\\\"\"')), ' (', item.subscriptionId, ')\",\"value\":\"', item.subscriptionId, '\"}')))]",
               "required": true
@@ -253,7 +243,6 @@
       "directoryDomain": "[steps('integrationConfig').directoryDomain]",
       "isProd": "[steps('integrationConfig').isProd]",
       "targetSubscriptions": "[steps('integrationConfig').targetSubscriptions]",
-      "enforceStorageNetworkRules": "[steps('integrationConfig').enforceStorageNetworkRules]",
       "enableDeploymentTelemetry": "[not(steps('integrationConfig').disableDeploymentTelemetry)]",
       "tags": "[steps('integrationConfig').tags]"
     }

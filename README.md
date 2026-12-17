@@ -65,21 +65,14 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 #### **Conditional Access Policies**
 - Terraform state file access (`*state`, `*.tfstateenv:*`)
 - Restricted blob access with intelligent filtering
-- Network-level security controls
 
 ### 🔄 **Event-Driven Monitoring** *(Optional)*
 
 #### **Real-Time Infrastructure Tracking**
-- **Azure Event Grid Integration**: Instant notifications for resource changes
-- **Storage Account Monitoring**: Centralized log collection and analysis
-- **Diagnostic Settings**: Automatic configuration across all subscriptions
-- **Webhook Integration**: Direct integration with Firefly's event processing pipeline
-
-#### **Monitoring Infrastructure**
-- Dedicated storage accounts per subscription
-- Event Grid system topics with custom filtering
-- Automated diagnostic settings deployment
-- Configurable retention and delivery policies
+- **Azure Event Grid Integration**: Resource write, delete and failure events reach Firefly within seconds
+- **One event subscription per subscription**: `firefly-ingest`, sent to `https://ingest.<firefly-site>/azure/events`
+- **Authenticated delivery**: each subscription gets its own secret token header; Firefly stores only its hash
+- **No logging resources in your account**: no storage account, system topic or diagnostic setting is created
 
 ### 🏷️ **Resource Management & Tagging**
 
@@ -93,31 +86,6 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 - Dedicated resource groups per subscription (`firefly-monitoring-{subscriptionId}`)
 - Unique naming conventions to prevent conflicts
 - Centralized resource lifecycle management
-
-### 🌐 **Network Security & Access Control**
-
-#### **Storage Network Rules** *(Optional)*
-- Restrict access to predefined Firefly IP addresses
-- Enhanced security for sensitive environments
-- Configurable IP allowlists
-- TLS 1.2+ enforcement
-
-#### **Firefly IP Addresses** *(Pre-configured)*
-```
-3.224.145.192
-54.83.245.177
-34.226.97.113
-54.146.252.237
-3.213.167.195
-54.166.221.160
-52.22.128.83
-52.86.171.233
-34.200.154.87
-100.25.162.125
-18.209.82.232
-98.83.246.85
-54.144.58.153
-```
 
 ### 🔧 **Advanced Configuration Options**
 
@@ -142,7 +110,6 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 ### **Firefly Requirements**
 - **Active Firefly Account**: [Sign up here](https://firefly.ai)
 - **API Credentials**: Access Key and Secret Key from Firefly dashboard
-- **Webhook Access**: Firefly webhook endpoint accessibility
 
 ## 🚀 Quick Start
 
@@ -154,14 +121,14 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fgofireflyio%2Farm-firefly-azure-onboarding%2Frefs%2Fheads%2Fmain%2Fazurefireflydeploy-managementgroups.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fgofireflyio%2Farm-firefly-azure-onboarding%2Frefs%2Fheads%2Fmain%2FCreateUIDefinition-managementgroups.json)
 
-With event-driven monitoring enabled, the template creates a user-assigned managed identity, `firefly-mg-diagnostics-<management-group-id>`, in the hub resource group. It has Monitoring Contributor and EventGrid EventSubscription Contributor on the management group and Storage Account Key Operator on the Firefly storage account, and it writes each subscription's diagnostic setting and `firefly-ingest` event subscription. The Firefly service principal stays read-only. Anyone who can assign identities in the hub resource group (Contributor or higher there) can use this identity, so limit access to that resource group. To offboard, delete the identity's role assignment on the management group as well as the resource group.
+With event-driven monitoring enabled, the template creates a user-assigned managed identity, `firefly-mg-diagnostics-<management-group-id>`, in the hub resource group. It has EventGrid EventSubscription Contributor on the management group, and it writes each subscription's `firefly-ingest` event subscription. The Firefly service principal stays read-only. Anyone who can assign identities in the hub resource group (Contributor or higher there) can use this identity, so limit access to that resource group. To offboard, delete the identity's role assignment on the management group as well as the resource group.
 
 ### **Offboarding (Azure CLI)**
 
 To remove Firefly resources from your Azure subscription, run these commands:
 
 ```
-# 1. List Firefly diagnostic settings
+# 1. List Firefly diagnostic settings (only subscriptions onboarded with an earlier template version have them)
 az monitor diagnostic-settings subscription list --query "[?contains(name, 'firefly')]"
 
 # 2. Delete diagnostic settings (replace <name> with actual name from step 1)
@@ -207,7 +174,6 @@ The deployment wizard will guide you through creating a service principal:
 - ✅ **Enable Event-Driven Monitoring**: Real-time resource change tracking
 - ✅ **Production Environment**: Mark as production for enhanced monitoring
 - ✅ **Multi-Subscription Deployment**: Monitor multiple subscriptions simultaneously
-- ✅ **Enforce Storage Network Rules**: Restrict access to Firefly IPs only
 
 #### **Firefly Credentials**
 - **Access Key**: Your Firefly API access key
@@ -220,7 +186,7 @@ The deployment wizard will guide you through creating a service principal:
 - **Disable deployment telemetry**: See [Deployment telemetry](#deployment-telemetry)
 
 #### **Deployment telemetry**
-If a deployment script fails (Firefly IP lookup, Firefly or Azure authentication, management group discovery, diagnostic settings, or integration registration), it reports the error to Firefly at `sentry.firefly.ai` so we can see and fix onboarding problems without waiting for a support ticket.
+If a deployment script fails (Firefly or Azure authentication, management group discovery, event subscription setup, or integration registration), it reports the error to Firefly at `sentry.firefly.ai` so we can see and fix onboarding problems without waiting for a support ticket.
 
 - **What is sent**: the template and script name, the failing step, the error message, the HTTP status and response body where relevant, and the subscription, tenant and management group IDs. Nothing else from the environment is sent.
 - **Credentials**: the service principal secret, the Firefly keys and any access token are removed from every message before it is sent. TLS certificate verification is on.
@@ -260,11 +226,8 @@ If a deployment script fails (Firefly IP lookup, Firefly or Azure authentication
 │                         └─────────────────────────────────────┘ │
 │                                                                 │
 │  ┌─────────────────────────────────────────────────────────────┐ │
-│  │ Monitoring Infrastructure (Optional)                        │ │
-│  │ ┌─────────────┐ ┌─────────────┐ ┌─────────────────────────┐ │ │
-│  │ │ Storage     │ │ Event Grid  │ │ Diagnostic Settings     │ │ │
-│  │ │ Account     │ │ Topic       │ │ (Activity Logs)         │ │ │
-│  │ └─────────────┘ └─────────────┘ └─────────────────────────┘ │ │
+│  │ Event Grid subscription firefly-ingest (Optional)           │ │
+│  │ Resource write/delete/failure events, token header          │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 │                                │                                │
 └────────────────────────────────┼────────────────────────────────┘
@@ -336,19 +299,11 @@ The template creates custom roles with specific permissions:
 
 ### **Event Grid Configuration**
 
-Event subscriptions are configured with:
-- **Event Types**: `Microsoft.Storage.BlobCreated`
-- **Delivery**: Webhook to Firefly endpoint
-- **Retry Policy**: 30 attempts over 24 hours
-- **Batch Size**: Single events for real-time processing
-
-### **Storage Account Security**
-
-When network rules are enforced:
-- **Default Action**: Deny all traffic
-- **Allowed IPs**: Only Firefly IP addresses
-- **TLS Version**: Minimum TLS 1.2
-- **Public Access**: Controlled blob access only
+The `firefly-ingest` event subscription is configured with:
+- **Event Types**: `Microsoft.Resources.ResourceWriteSuccess`, `ResourceDeleteSuccess`, `ResourceWriteFailure`, `ResourceDeleteFailure`, `ResourceActionFailure`
+- **Delivery**: Webhook to `https://ingest.<firefly-site>/azure/events`, with a secret `X-Firefly-Token` header
+- **Retry Policy**: 30 attempts over 8 hours
+- **Batch Size**: Up to 50 events per request
 
 ## 🐛 Troubleshooting
 
@@ -372,16 +327,12 @@ az role assignment list --scope "/subscriptions/<subscription-id>"
 az role definition list --name "Owner"
 ```
 
-**`RoleAssignmentExists` or a system topic conflict when re-running the subscription deployment:** the template now gives its role assignments and its `firefly-events-*` system topic fixed names, so re-runs update them in place. A subscription onboarded with an earlier template version has names that end in that run's GUID. Pass it as `previousOnboardingGuid` to reuse them: it is the end of the `firefly-events-<subscription>-<guid>` system topic name in the `firefly-monitoring-<subscription-id>` resource group, or of the `firefly-roles-<guid>` deployment under the subscription's Deployments. Deploy one subscription per run with it.
+**`RoleAssignmentExists` when re-running the subscription deployment:** the template now gives its role assignments fixed names, so re-runs update them in place. A subscription onboarded with an earlier template version has names that end in that run's GUID. Pass it as `previousOnboardingGuid` to reuse them: it is the end of the `firefly-events-<subscription>-<guid>` system topic name in the `firefly-monitoring-<subscription-id>` resource group, or of the `firefly-roles-<guid>` deployment under the subscription's Deployments. Deploy one subscription per run with it.
 
-**`RoleAssignmentExists` when re-running the management group deployment:** the template names its role assignments after the management group, subscription and service principal, so re-runs update them in place. Deployments made with earlier template versions used random names, and so do role assignments created by hand. Delete the Firefly service principal's role assignments on the management group, the deployment subscription and the Firefly storage account, then re-run. `--all` does not list management group assignments, so list each scope: `az role assignment list --assignee "<client-id>" --scope "/providers/Microsoft.Management/managementGroups/<mg-id>" -o table`, then the same with `--scope "/subscriptions/<subscription-id>"` and the storage account's resource ID.
-
-**`Only one system topic is allowed per source` when re-running the management group deployment:** the Event Grid system topic is now named after the deployment subscription. Deployments made with earlier template versions created it under a random name. Delete the old `firefly-mg-*` system topic in the `firefly-monitoring-mg-<mg-id>` resource group, then re-run: `az eventgrid system-topic delete --resource-group "firefly-monitoring-mg-<mg-id>" --name "<topic-name>"`.
-
-**`Data sink ... is already used` when re-running the management group deployment:** the management group diagnostic setting is now named `firefly-mg-diagnostics-<mg-id>`. Deployments made with earlier template versions created it under a random name, pointing at the same storage account, and Azure allows only one setting per destination. To find its name: `az rest --method get --url "https://management.azure.com/providers/Microsoft.Management/managementGroups/<mg-id>/providers/microsoft.insights/diagnosticSettings?api-version=2021-05-01-preview" --query "value[].name"`. Delete the old one, then re-run: `az rest --method delete --url "https://management.azure.com/providers/Microsoft.Management/managementGroups/<mg-id>/providers/microsoft.insights/diagnosticSettings/<old-setting-name>?api-version=2021-05-01-preview"`.
+**`RoleAssignmentExists` when re-running the management group deployment:** the template names its role assignments after the management group, subscription and service principal, so re-runs update them in place. Deployments made with earlier template versions used random names, and so do role assignments created by hand. Delete the Firefly service principal's role assignments on the management group and the deployment subscription, then re-run. `--all` does not list management group assignments, so list each scope: `az role assignment list --assignee "<client-id>" --scope "/providers/Microsoft.Management/managementGroups/<mg-id>" -o table`, then the same with `--scope "/subscriptions/<subscription-id>"`.
 
 #### **Management Group Deployment Logs**
-The registration and diagnostics scripts keep their logs for 1 day (the Azure maximum is 26 hours). Use the script with `integration` in its name to see which subscriptions were registered.
+The registration script keeps its logs for 1 day (the Azure maximum is 26 hours). Use the script with `integration` in its name to see which subscriptions were registered.
 ```bash
 az deployment-scripts list --resource-group "firefly-monitoring-mg-<mg-id>" -o table
 az deployment-scripts show-log --resource-group "firefly-monitoring-mg-<mg-id>" --name "<script-name>"
@@ -395,14 +346,8 @@ az deployment-scripts show-log --resource-group "firefly-monitoring-mg-<mg-id>" 
 
 #### **Event Monitoring Not Working**
 ```bash
-# Check diagnostic settings
-az monitor diagnostic-settings subscription list
-
-# Verify storage account access
-az storage account show --name <storage-account-name>
-
-# Test event grid subscription
-az eventgrid system-topic event-subscription list --system-topic-name <topic-name>
+# Check the Firefly event subscription and its destination
+az eventgrid event-subscription show --name firefly-ingest --source-resource-id "/subscriptions/<subscription-id>" --query "{state:provisioningState, endpoint:destination.endpointBaseUrl}"
 ```
 
 ### **Validation Commands**
@@ -418,11 +363,8 @@ Get-AzADServicePrincipal -ObjectId $spObjectId
 # List role assignments
 Get-AzRoleAssignment -ObjectId $spObjectId -Scope "/subscriptions/$subscriptionId"
 
-# Check storage account (if event-driven enabled)
-Get-AzStorageAccount -ResourceGroupName "firefly-monitoring-$subscriptionId"
-
-# Verify diagnostic settings
-Get-AzDiagnosticSetting -ResourceId "/subscriptions/$subscriptionId"
+# Check the Firefly event subscription (if event-driven enabled)
+Get-AzEventGridSubscription -EventSubscriptionName firefly-ingest -ResourceId "/subscriptions/$subscriptionId"
 ```
 
 ## 📊 Monitoring & Observability
@@ -440,9 +382,7 @@ Get-AzDiagnosticSetting -ResourceId "/subscriptions/$subscriptionId"
 
 ### **Event Monitoring** *(When Enabled)*
 - **Real-time Events**: Resource creation, modification, deletion
-- **Storage Metrics**: Log ingestion and processing rates
 - **Webhook Delivery**: Success/failure rates and retry statistics
-- **Diagnostic Logs**: Administrative activity tracking
 
 ## 🔐 Security Best Practices
 
@@ -459,7 +399,6 @@ Get-AzDiagnosticSetting -ResourceId "/subscriptions/$subscriptionId"
 - 🚨 **Set up alerts** for permission changes
 
 ### **Network Security**
-- 🌐 **Enable storage network rules** for sensitive environments
 - 🔐 **Use private endpoints** where applicable
 - 📊 **Monitor network access patterns**
 - 🛡️ **Implement conditional access policies**
