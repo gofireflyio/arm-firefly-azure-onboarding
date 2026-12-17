@@ -170,16 +170,6 @@
             "visible": true
           },
           {
-            "name": "enforceStorageNetworkRules",
-            "type": "Microsoft.Common.CheckBox",
-            "label": "Enforce Storage Network Rules",
-            "toolTip": "Restrict storage account access to Firefly IP addresses only. When enabled, the storage account will only allow access from predefined Firefly IP addresses.",
-            "constraints": {
-              "required": false
-            },
-            "visible": true
-          },
-          {
             "name": "disableDeploymentTelemetry",
             "type": "Microsoft.Common.CheckBox",
             "label": "Disable deployment telemetry",
@@ -347,7 +337,6 @@
       "fireflySite": "[steps('integrationConfig').fireflySite]",
       "directoryDomain": "[steps('integrationConfig').directoryDomain]",
       "isProd": "[steps('integrationConfig').isProd]",
-      "enforceStorageNetworkRules": "[steps('integrationConfig').enforceStorageNetworkRules]",
       "enableDeploymentTelemetry": "[not(steps('integrationConfig').disableDeploymentTelemetry)]",
       "tags": "[steps('integrationConfig').tags]"
     }
