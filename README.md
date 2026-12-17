@@ -74,6 +74,26 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 - **Authenticated delivery**: each subscription gets its own secret token header; Firefly stores only its hash
 - **No logging resources in your account**: no storage account, system topic or diagnostic setting is created
 
+#### **How it works**
+
+```mermaid
+flowchart LR
+  subgraph tenant["Your Azure tenant"]
+    direction TB
+    change["Resource created, updated or deleted"] --> es["Event Grid event subscription<br/>firefly-ingest"]
+    sp["Firefly service principal<br/>read-only roles"]
+  end
+  subgraph firefly["Firefly"]
+    direction TB
+    ingest["ingest.{fireflySite}"] --> fetch["Reads the changed resource"]
+    fetch --> inv["Inventory and Event Center"]
+  end
+  es -- "outbound HTTPS push,<br/>secret header per subscription" --> ingest
+  fetch -- "read-only Azure API calls" --> sp
+```
+
+Azure pushes each change out to Firefly, so no inbound network rule is needed. Firefly then reads the changed resource with the read-only service principal. Full details: [Azure bulk onboarding guide](https://docs.firefly.ai/detailed-guides/bulk-onboarding/azure).
+
 ### 🏷️ **Resource Management & Tagging**
 
 #### **Intelligent Tagging System**
