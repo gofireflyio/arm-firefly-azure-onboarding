@@ -80,16 +80,16 @@ Firefly is a comprehensive cloud asset management platform that helps organizati
 flowchart LR
   subgraph tenant["Your Azure tenant"]
     direction TB
-    change["Resource created, updated or deleted"] --> es["Event Grid event subscription<br/>firefly-ingest"]
+    change["Resource created,<br/>updated or deleted"] --> es["Event Grid event subscription<br/>firefly-ingest<br/>pushes changes out over HTTPS"]
     sp["Firefly service principal<br/>read-only roles"]
   end
   subgraph firefly["Firefly"]
     direction TB
-    ingest["ingest.{fireflySite}"] --> fetch["Reads the changed resource"]
+    ingest["ingest.{fireflySite}"] --> fetch["Reads the changed resource<br/>with read-only Azure API calls"]
     fetch --> inv["Inventory and Event Center"]
   end
-  es -- "outbound HTTPS push,<br/>secret header per subscription" --> ingest
-  fetch -- "read-only Azure API calls" --> sp
+  es --> ingest
+  fetch -.-> sp
 ```
 
 Azure pushes each change out to Firefly, so no inbound network rule is needed. Firefly then reads the changed resource with the read-only service principal. Full details: [Azure bulk onboarding guide](https://docs.firefly.ai/detailed-guides/bulk-onboarding/azure).
