@@ -92,7 +92,7 @@ flowchart LR
   fetch -.-> sp
 ```
 
-Azure pushes each change out to Firefly, so no inbound network rule is needed. Firefly then reads the changed resource with the read-only service principal. Full details: [Azure bulk onboarding guide](https://docs.firefly.ai/detailed-guides/bulk-onboarding/azure).
+Azure pushes each change out to Firefly, so no inbound network rule is needed. Firefly then reads the changed resource with the read-only service principal.
 
 ### 🏷️ **Resource Management & Tagging**
 
